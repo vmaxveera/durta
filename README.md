@@ -13,7 +13,7 @@ While a build runs, its progress is under **Actions**. Each build is also kept t
 
 ## Server address
 
-The apps connect to the address in `ci/api_url.txt` (now `https://vybetechno.com/cabs/api/v1`).
+The apps connect to the address in `ci/api_url.txt` (now `https://durta.in/api/v1`).
 To build for another address without changing the file: **Actions → Build APKs → Run workflow**, and type the address.
 
 ## Signing
