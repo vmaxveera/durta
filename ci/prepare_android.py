@@ -39,7 +39,7 @@ PROGUARD = """-keepattributes *Annotation*
 SIGN_LOAD_KTS = """// Release signing: your own upload key when android/key.properties exists (see the README),
 // otherwise the debug key so `flutter build apk --release` still works.
 val keystorePropertiesFile = rootProject.file("key.properties")
-val keystoreProperties = java.util.Properties().apply {
+val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use { load(it) }
 }
 
@@ -174,6 +174,9 @@ if 'key.properties' not in g:
     if use_old in g and m:
         g = g[:m.start()] + load + g[m.start():m.end()] + configs + g[m.end():]
         g = g.replace(use_old, use_new, 1)
+        # Kotlin build scripts need the import at the very top ("java." alone means the java extension there)
+        if kts and 'import java.util.Properties' not in g:
+            g = 'import java.util.Properties\n\n' + g
         # flutter create's note about signing with the debug key no longer applies
         g = re.sub(r'^[ \t]*// TODO: Add your own signing config for the release build\.\n', '', g, flags=re.M)
         g = re.sub(r'^([ \t]*)// Signing with the debug keys for now,[^\n]*\n([ \t]*// so `flutter run --release` works\.\n)?',
@@ -199,4 +202,5 @@ for root, dirs, files in os.walk(src):
         shutil.copyfile(os.path.join(root, f), os.path.join(dst, rel, f))
 
 print(open(man_path, encoding='utf-8').read())
+print(open(app_gradle, encoding='utf-8').read())
 print('prepare_android: done for the ' + APP + ' app')
