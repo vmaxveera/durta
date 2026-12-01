@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'brand.dart';
 import 'screens/login.dart';
 import 'screens/splash.dart';
 import 'session.dart';
@@ -22,11 +23,11 @@ void main() {
       (route) => false,
     );
   };
-  runApp(const VybeDriverApp());
+  runApp(const DriverApp());
 }
 
-class VybeDriverApp extends StatelessWidget {
-  const VybeDriverApp({super.key});
+class DriverApp extends StatelessWidget {
+  const DriverApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +36,7 @@ class VybeDriverApp extends StatelessWidget {
       valueListenable: appRestart,
       builder: (context, generation, _) => MaterialApp(
         key: ValueKey<int>(generation),
-      title: tr('VYBE Cabs Driver'),
+      title: tr(kAppName),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../brand.dart';
 import '../config.dart';
 import '../session.dart';
 import '../theme.dart';
@@ -59,12 +60,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: LanguagePicker(languages: Session.config!.languages, versions: Session.config!.i18nVersions),
               ),
             const SizedBox(height: 24),
-            const Text.rich(
-              TextSpan(text: 'VYBE ', children: [TextSpan(text: 'Cabs', style: TextStyle(color: Color(0xFFD99A00)))]),
-              style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800),
-            ),
-            const SizedBox(height: 8),
-            Text(tr('Enter your mobile number to book a ride.'), style: TextStyle(color: kMute, fontSize: 16)),
+            Center(child: Image.asset(kLogoOnLight, width: 240, semanticLabel: kAppName)),
+            const SizedBox(height: 20),
+            Text(tr('Enter your mobile number to book a ride.'), textAlign: TextAlign.center, style: TextStyle(color: kMute, fontSize: 16)),
             const SizedBox(height: 32),
             TextField(
               controller: _phone,

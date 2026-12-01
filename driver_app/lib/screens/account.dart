@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../brand.dart';
 import '../config.dart';
 import '../models.dart';
 import '../session.dart';
@@ -207,7 +208,7 @@ class _AccountScreenState extends State<AccountScreen> {
             const SizedBox(height: 8),
             TextButton(onPressed: _delete, child: Text(tr('Delete my account'), style: TextStyle(color: kRed))),
             const SizedBox(height: 16),
-            Center(child: Text(tr('VYBE Cabs Driver v2.1.0 · VYBE Technologies'), style: TextStyle(color: kMute, fontSize: 12))),
+            Center(child: Text(tr('$kAppName v2.1.1 · $kCompany'), style: TextStyle(color: kMute, fontSize: 12))),
           ],
         ),
       ),

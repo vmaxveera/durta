@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
+import 'brand.dart';
 import 'i18n.dart';
 
 /// Follows the driver's GPS position while they are online or on a trip.
@@ -41,7 +42,7 @@ class Tracker {
         distanceFilter: 5,
         intervalDuration: const Duration(seconds: 4),
         foregroundNotificationConfig: ForegroundNotificationConfig(
-          notificationTitle: tr('VYBE Cabs Driver'),
+          notificationTitle: tr(kAppName),
           notificationText: tr('You are online. Your location is shared to get rides.'),
           enableWakeLock: true,
         ),

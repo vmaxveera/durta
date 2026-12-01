@@ -1,10 +1,9 @@
-/// ---- The only file you must edit before building ----
+import 'brand.dart';
 
-/// Your backend API address (the folder where you uploaded the backend, plus /api/v1).
-/// Must be https and must NOT end with a slash.
-/// It can also be given when building, without editing this file:
+/// Your backend API address is kApiBaseUrl in brand.dart (with the app's name and logo).
+/// It can also be given when building, without editing any file:
 ///   flutter build apk --dart-define=API_BASE_URL=https://yourdomain.com/api/v1
-const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://yourdomain.com/vybecabs/api/v1');
+const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: kApiBaseUrl);
 
 /// Set to true only AFTER you have added the Firebase files to the project
 /// (android/app/google-services.json and ios/Runner/GoogleService-Info.plist).

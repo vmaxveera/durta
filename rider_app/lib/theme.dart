@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'brand.dart';
 import 'i18n.dart';
 
-const Color kInk = Color(0xFF14131A);
-const Color kYellow = Color(0xFFFFB800);
-const Color kPaper = Color(0xFFF6F4EF);
+// the brand's colours (brand.dart)
+const Color kInk = kBrandDark;
+const Color kYellow = kBrandAccent;
+const Color kPaper = kBrandPaper;
 const Color kMute = Color(0xFF6F6C7A);
 const Color kLine = Color(0xFFE6E3DC);
 const Color kGreen = Color(0xFF1A7F4B);

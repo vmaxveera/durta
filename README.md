@@ -1,13 +1,15 @@
-# VYBE Cabs – Android apps
+# DURTA – Android apps
 
-The rider and driver apps of VYBE Cabs, built into APK files by GitHub.
+The DURTA passenger app (**DURTA**) and driver app (**DURTA Driver**), built into APK files by GitHub.
+DURTA runs on VYBE Cabs by VYBE Technologies.
 
-## Get the APKs
+## Get the APKs and the source code
 
 Every change pushed to `main` builds both apps (about 10 minutes). When it is done:
 
-1. Open **Releases** (on the repository page) and pick the newest **APKs – build N**.
-2. Download `VYBE-Cabs-Rider-v….apk` or `VYBE-Cabs-Driver-v….apk` on the Android phone and open it. Allow installing from this source when the phone asks.
+1. Open **Releases** (on the repository page) and pick the newest **DURTA apps – build N**.
+2. Download `DURTA-v….apk` (passengers) or `DURTA-Driver-v….apk` (drivers) on the Android phone and open it. Allow installing from this source when the phone asks.
+3. `DURTA-source-v….zip` is the complete source code, with the Android project ready to open in Android Studio. Its `README.md` explains how to build and publish.
 
 While a build runs, its progress is under **Actions**. Each build is also kept there for 30 days.
 
@@ -18,13 +20,16 @@ To build for another address without changing the file: **Actions → Build APKs
 
 ## Signing
 
-These APKs are signed with a test key. That is fine for testing and for sharing with your drivers, but the Play Store needs your own upload key. Phones that have a test-key build must uninstall it before installing a Play Store build.
+Without a key of your own, every build is signed with a new test key, so a phone must uninstall the old version before installing a new one.
+To sign every build with your own key (needed for the Play Store, and to update without uninstalling), add the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` – see `ci/SOURCE_README.md`.
 
 ## Files
 
-- `rider_app/`, `driver_app/` – the app code (`lib/`, `pubspec.yaml`) and each app's own build guide (`README.md`)
-- `ci/prepare_android.py` – fills in the Android project the way the app guides describe (permissions, app name, minimum Android version, Razorpay rules, icons)
-- `ci/icons/` – the launcher icons (`ci/make_icons.py` made them from the web app icon)
+- `rider_app/`, `driver_app/` – the app code (`lib/`, `pubspec.yaml`), the brand (`lib/brand.dart`, `assets/brand/`) and each app's own guide (`README.md`)
+- `ci/prepare_android.py` – sets up the Android project after `flutter create` (permissions, app name, minimum Android version, signing, Razorpay rules, icons)
+- `ci/icons/` – the launcher icons and launch screen of each app
+- `ci/brand/` – the DURTA logo as SVG and the Play Store icons
+- `ci/SOURCE_README.md` – the guide inside the source zip
 - `.github/workflows/build-apk.yml` – the build itself
 
 VYBE Technologies · vybetechno.com

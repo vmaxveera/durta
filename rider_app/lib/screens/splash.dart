@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../api.dart';
+import '../brand.dart';
 import '../models.dart';
 import '../push.dart';
 import '../session.dart';
@@ -75,10 +76,7 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text.rich(
-                TextSpan(text: 'VYBE ', children: [TextSpan(text: 'Cabs', style: TextStyle(color: kYellow))]),
-                style: TextStyle(color: Colors.white, fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1),
-              ),
+              Image.asset(kLogoOnDark, width: 280, semanticLabel: kAppName),
               const SizedBox(height: 28),
               if (_error == null)
                 const CircularProgressIndicator(color: kYellow)

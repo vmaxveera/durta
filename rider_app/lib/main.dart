@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'api.dart';
+import 'brand.dart';
 import 'screens/login.dart';
 import 'screens/splash.dart';
 import 'session.dart';
@@ -20,11 +21,11 @@ void main() {
       (route) => false,
     );
   };
-  runApp(const VybeCabsApp());
+  runApp(const RiderApp());
 }
 
-class VybeCabsApp extends StatelessWidget {
-  const VybeCabsApp({super.key});
+class RiderApp extends StatelessWidget {
+  const RiderApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +34,7 @@ class VybeCabsApp extends StatelessWidget {
       valueListenable: appRestart,
       builder: (context, generation, _) => MaterialApp(
         key: ValueKey<int>(generation),
-      title: tr('VYBE Cabs'),
+      title: tr(kAppName),
       navigatorKey: navigatorKey,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),

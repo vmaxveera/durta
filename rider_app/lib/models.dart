@@ -1,5 +1,7 @@
 import 'package:latlong2/latlong.dart';
 
+import 'brand.dart';
+
 double _d(dynamic v) => v is num ? v.toDouble() : double.tryParse('${v ?? ''}') ?? 0;
 int _i(dynamic v) => v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
 String? _s(dynamic v) => (v == null || '$v'.isEmpty) ? null : '$v';
@@ -74,7 +76,7 @@ class AppConfig {
   final CallDriverConfig callDriver;
 
   AppConfig.fromJson(Map<String, dynamic> j)
-      : appName = '${j['app_name'] ?? 'VYBE Cabs'}',
+      : appName = '${j['app_name'] ?? kBrandName}',
         currency = '${j['currency_symbol'] ?? '₹'}',
         supportPhone = '${j['support_phone'] ?? ''}',
         supportEmail = '${j['support_email'] ?? ''}',

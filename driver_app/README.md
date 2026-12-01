@@ -5,6 +5,23 @@ Flutter app for Android and iOS, for drivers and parcel delivery partners. Needs
 > This code was written without a Flutter compiler available, so it has **not been built or run yet**.
 > Expect to fix a few small errors on the first `flutter run`. Send me the error text and I will correct it.
 
+## New in v2.1.1
+
+- **Your own brand in one place.** The app's name, colours, logo and server address are in `lib/brand.dart`, and the logo images are in `assets/brand/`. The splash and login screens show the logo image, and the app's colours come from the brand. Nothing else in the code names the brand.
+
+## Your own brand
+
+1. **`lib/brand.dart`:**
+   - `kAppName` is the name inside the app and on the phone. `kBrandName` is the brand used in sentences, and `kCompany` the company under the version number.
+   - `kApiBaseUrl` is your server.
+   - The three colours: dark (text, the splash screen), accent (buttons) and paper (the screen background).
+2. **`assets/brand/`:**
+   - `logo_on_dark.png` is shown on the dark splash screen, and `logo_on_light.png` on the light login screen.
+   - Use transparent PNGs about 1100 px wide, and keep the file names.
+3. **Android name and icons:**
+   - The name on the phone is `android:label` in `android/app/src/main/AndroidManifest.xml`.
+   - The launcher icons are in `android/app/src/main/res/mipmap-*/`.
+
 ## New in v2.1.0
 
 - **Call drivers** sign up by choosing **Call Driver** instead of a vehicle: no vehicle number, and only driving licence, ID proof and a photo. They switch on "I can drive automatic (gearless) cars" if they can, during sign-up or later in Account. Jobs for automatic cars only go to these drivers.
@@ -23,7 +40,7 @@ Flutter app for Android and iOS, for drivers and parcel delivery partners. Needs
 
 ## New in v1.9.2
 
-- The server address can be given when building, without editing `lib/config.dart`: `flutter build apk --dart-define=API_BASE_URL=https://yourdomain.com/vybecabs/api/v1`.
+- The server address can be given when building, without editing `lib/brand.dart`: `flutter build apk --dart-define=API_BASE_URL=https://yourdomain.com/vybecabs/api/v1`.
 - Map tile requests carry the app's real package name.
 - The guide below now includes the Razorpay rules for release builds (`android/app/proguard-rules.pro`).
 
@@ -92,13 +109,13 @@ App ID: `com.vybetechno.vybe_cabs_driver` (a separate store listing from the rid
 
 ## 2. Point the app at your server
 
-Edit `lib/config.dart` and use the same address as the rider app:
+Edit `lib/brand.dart` and use the same address as the rider app:
 
 ```dart
-const String apiBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: 'https://yourdomain.com/vybecabs/api/v1');
+const String kApiBaseUrl = 'https://yourdomain.com/vybecabs/api/v1';
 ```
 
-Change the `defaultValue`, or leave the file alone and give the address when building:
+Change it there, or leave the file alone and give the address when building:
 `flutter build apk --dart-define=API_BASE_URL=https://yourdomain.com/vybecabs/api/v1`
 
 ## 3. Android settings
@@ -119,7 +136,7 @@ Change the `defaultValue`, or leave the file alone and give the address when bui
 </queries>
 ```
 
-Set `android:label="VYBE Cabs Driver"` on `<application>`.
+Set `android:label` on `<application>` to your app name (`kAppName` in `lib/brand.dart`).
 
 **`android/app/build.gradle.kts`** (or `build.gradle`): `minSdk = 23`.
 

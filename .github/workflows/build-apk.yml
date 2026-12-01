@@ -1,12 +1,17 @@
 name: Build APKs
 
-# Builds the VYBE Cabs rider and driver apps.
-# Works with vybe-cabs-apps-github.zip uploaded as it is, or with the files unpacked in the repo.
+# Builds the DURTA rider app and the DURTA Driver app, and publishes both APKs
+# with the complete source code (ready to open in Android Studio) as a GitHub release.
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'Server address for this build (empty: the one in ci/api_url.txt)'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -24,24 +29,20 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { app: rider,  folder: rider_app,  project: vybe_cabs_rider,  file: VYBE-Cabs-Rider }
-          - { app: driver, folder: driver_app, project: vybe_cabs_driver, file: VYBE-Cabs-Driver }
+          - { app: rider,  folder: rider_app,  project: vybe_cabs_rider,  file: DURTA }
+          - { app: driver, folder: driver_app, project: vybe_cabs_driver, file: DURTA-Driver }
     steps:
       - uses: actions/checkout@v4
 
       - name: Find the app code
+        env:
+          INPUT_URL: ${{ inputs.api_url }}
         run: |
-          zip=$(ls -t vybe-cabs-apps*.zip 2>/dev/null | head -n 1 || true)
-          if [ -n "$zip" ]; then
-            echo "Unpacking $zip"
-            unzip -q -o "$zip" -d "$RUNNER_TEMP/src"
-            src=$(dirname "$(find "$RUNNER_TEMP/src" -path '*/ci/prepare_android.py' | head -n 1)")/..
-          else
-            src=.
-          fi
-          src=$(cd "$src" && pwd)
+          src=$(pwd)
           test -f "$src/${{ matrix.folder }}/pubspec.yaml" || { echo "::error::No ${{ matrix.folder }}/pubspec.yaml found"; exit 1; }
-          url=$(head -n 1 "$src/ci/api_url.txt" | tr -d '[:space:]')
+          url=$(printf '%s' "$INPUT_URL" | tr -d '[:space:]')
+          [ -n "$url" ] || url=$(head -n 1 "$src/ci/api_url.txt" | tr -d '[:space:]')
+          case "$url" in https://*) ;; *) echo "::error::The server address must start with https://"; exit 1 ;; esac
           url="${url%/}"
           case "$url" in */api/v1) ;; *) url="$url/api/v1" ;; esac
           echo "SRC=$src" >> "$GITHUB_ENV"
@@ -64,6 +65,49 @@ jobs:
           flutter --version
           flutter create --org com.vybetechno --project-name ${{ matrix.project }} --platforms android .
           python3 ../ci/prepare_android.py ${{ matrix.app }}
+          # flutter create adds a sample test for a "MyApp" these apps do not have
+          if [ -f test/widget_test.dart ] && grep -q "MyApp" test/widget_test.dart; then rm test/widget_test.dart; rmdir test 2>/dev/null || true; fi
+
+      - name: Keep the source code
+        run: |
+          # the complete project, Android folder included, without anything a build or a computer makes
+          mkdir -p "$RUNNER_TEMP/source"
+          rsync -a "$SRC/${{ matrix.folder }}/" "$RUNNER_TEMP/source/${{ matrix.folder }}/" \
+            --exclude build/ --exclude .dart_tool/ --exclude .idea/ --exclude '*.iml' \
+            --exclude .flutter-plugins --exclude .flutter-plugins-dependencies \
+            --exclude android/.gradle/ --exclude android/local.properties --exclude android/app/.cxx/ \
+            --exclude android/key.properties --exclude '*.jks' --exclude '*.keystore'
+          du -sh "$RUNNER_TEMP/source/${{ matrix.folder }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-source
+          path: ${{ runner.temp }}/source
+          include-hidden-files: true
+          retention-days: 30
+
+      - name: Sign with the repository's own key, if it has one
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # after "Keep the source code", so the key never goes into the source zip
+          cd "$SRC/${{ matrix.folder }}/android"
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "No ANDROID_KEYSTORE_BASE64 secret: signed with a test key that changes with every build." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          grep -q "key.properties" app/build.gradle* || { echo "::error::app/build.gradle does not read key.properties"; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > app/upload-keystore.jks
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+            echo "keyAlias=${KEY_ALIAS:-upload}"
+            echo "storeFile=upload-keystore.jks"
+          } > key.properties
+          echo "Signed with the repository's own key." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build the APK
         run: |
@@ -82,21 +126,52 @@ jobs:
           retention-days: 30
 
   release:
-    name: Publish the APKs
+    name: Publish the APKs and the source code
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+
       - uses: actions/download-artifact@v4
         with:
+          pattern: '*-apk'
           path: out
           merge-multiple: true
-      - name: Create a release with both APKs
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*-source'
+          path: source
+          merge-multiple: true
+
+      - name: Put the source code in one zip
+        run: |
+          version=$(grep -m1 '^version:' repo/rider_app/pubspec.yaml | sed 's/version:[[:space:]]*//; s/+.*//')
+          name="DURTA-source-v${version}"
+          mkdir -p "$name/.github/workflows"
+          cp -r source/rider_app source/driver_app "$name/"
+          cp -r repo/ci "$name/"
+          cp repo/.github/workflows/build-apk.yml "$name/.github/workflows/"
+          cp repo/ci/SOURCE_README.md "$name/README.md"
+          zip -qr "out/${name}.zip" "$name"
+          unzip -l "out/${name}.zip" | tail -n 1
+          ls -la out
+
+      - name: Create a release with the APKs and the source code
         env:
           GH_TOKEN: ${{ github.token }}
+          OWN_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
         run: |
-          ls -la out
-          gh release create "apk-${{ github.run_number }}" out/*.apk \
+          notes="DURTA (rider) and DURTA Driver APKs, and the complete source code (DURTA-source-v*.zip: open rider_app or driver_app in Android Studio). On the phone: download the APK, open it and allow installing from this source."
+          if [ "$OWN_KEY" = "true" ]; then
+            notes="$notes Signed with this repository's own key: installs over the earlier version."
+          else
+            notes="$notes Signed with a test key, which changes with every build: uninstall the earlier version first. Add your own key (see the README) to update in place."
+          fi
+          gh release create "apk-${{ github.run_number }}" out/*.apk out/*.zip \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "APKs – build ${{ github.run_number }}" \
-            --notes "VYBE Cabs rider and driver apps. On the phone: download the APK, open it and allow installing from this source. Signed with a test key: fine for testing, but the Play Store needs your own upload key."
+            --title "DURTA apps - build ${{ github.run_number }}" \
+            --notes "$notes"

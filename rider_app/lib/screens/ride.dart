@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api.dart';
+import '../brand.dart';
 import '../checkout.dart';
 import '../geo.dart';
 import '../map_view.dart';
@@ -592,7 +593,7 @@ class _RideScreenState extends State<RideScreen> {
     final phone = parcel.receiverPhone;
     final otp = parcel.deliveryOtp;
     if (phone == null || otp == null) return;
-    final text = 'Your ${Session.config?.appName ?? 'VYBE Cabs'} parcel is on the way. Give OTP $otp to the delivery partner to receive it.';
+    final text = 'Your ${Session.config?.appName ?? kBrandName} parcel is on the way. Give OTP $otp to the delivery partner to receive it.';
     launchUrl(Uri.parse('sms:$phone?body=${Uri.encodeComponent(text)}'));
   }
 
