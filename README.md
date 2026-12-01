@@ -21,12 +21,13 @@ To build for another address without changing the file: **Actions → Build APKs
 ## Signing
 
 Without a key of your own, every build is signed with a new test key, so a phone must uninstall the old version before installing a new one.
-To sign every build with your own key (needed for the Play Store, and to update without uninstalling), add the repository secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` – see `ci/SOURCE_README.md`.
+To sign every build with your own key (needed for the Play Store, and to update without uninstalling), add the repository secrets `ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD` – see `ci/SOURCE_README.md`. The summary of each build under **Actions** shows which certificate signed it.
 
 ## Files
 
 - `rider_app/`, `driver_app/` – the app code (`lib/`, `pubspec.yaml`), the brand (`lib/brand.dart`, `assets/brand/`) and each app's own guide (`README.md`)
 - `ci/prepare_android.py` – sets up the Android project after `flutter create` (permissions, app name, minimum Android version, signing, Razorpay rules, icons)
+- `ci/use_signing_key.sh` – signs the build with the key in the repository secrets, if there is one
 - `ci/icons/` – the launcher icons and launch screen of each app
 - `ci/brand/` – the DURTA logo as SVG and the Play Store icons
 - `ci/SOURCE_README.md` – the guide inside the source zip

@@ -87,27 +87,13 @@ jobs:
           retention-days: 30
 
       - name: Sign with the repository's own key, if it has one
+        # after "Keep the source code", so the key never goes into the source zip
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          # after "Keep the source code", so the key never goes into the source zip
-          cd "$SRC/${{ matrix.folder }}/android"
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "No ANDROID_KEYSTORE_BASE64 secret: signed with a test key that changes with every build." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          grep -q "key.properties" app/build.gradle* || { echo "::error::app/build.gradle does not read key.properties"; exit 1; }
-          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > app/upload-keystore.jks
-          {
-            echo "storePassword=$KEYSTORE_PASSWORD"
-            echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
-            echo "keyAlias=${KEY_ALIAS:-upload}"
-            echo "storeFile=upload-keystore.jks"
-          } > key.properties
-          echo "Signed with the repository's own key." >> "$GITHUB_STEP_SUMMARY"
+        run: bash "$SRC/ci/use_signing_key.sh" "$SRC/${{ matrix.folder }}/android"
 
       - name: Build the APK
         run: |
@@ -118,6 +104,13 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/${{ matrix.file }}-v${version}.apk"
           ls -la "$GITHUB_WORKSPACE/out"
+
+      - name: Show the signing certificate
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$apksigner" ]; then
+            "$apksigner" verify --print-certs "$GITHUB_WORKSPACE"/out/*.apk | grep -E "certificate (DN|SHA-256)" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
 
       - uses: actions/upload-artifact@v4
         with:

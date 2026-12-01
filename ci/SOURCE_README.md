@@ -81,9 +81,11 @@ These folders contain the Android project only. On a Mac, run `flutter create --
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | the keystore as text: `base64 -w 0 upload-keystore.jks` |
 | `ANDROID_KEYSTORE_PASSWORD` | the keystore password |
-| `ANDROID_KEY_ALIAS` | `upload` |
-| `ANDROID_KEY_PASSWORD` | the key password |
+| `ANDROID_KEY_ALIAS` | only if the alias is not `upload` |
+| `ANDROID_KEY_PASSWORD` | only if the key password differs from the keystore password |
 
-`ci/prepare_android.py` sets up the Android project after `flutter create`. Running it again on these folders changes nothing.
+The build summary on GitHub shows which certificate signed each APK.
+
+`ci/prepare_android.py` sets up the Android project after `flutter create` (running it again on these folders changes nothing), and `ci/use_signing_key.sh` turns the secrets into `key.properties`.
 
 VYBE Technologies · vybetechno.com
