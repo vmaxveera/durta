@@ -1,5 +1,5 @@
 """Fills in the Android project that `flutter create` made, the way each app's README describes:
-permissions, the app name (kAppName in lib/brand.dart), minimum Android 6.0, release signing from
+permissions, the app name (kAppName in lib/brand.dart), minimum Android 6.0 (or what Flutter needs), release signing from
 android/key.properties, Razorpay shrinking rules, launcher icons and the launch screen.
 Safe to run again on a project it has prepared before.
 Run from inside the app folder:  python3 ../ci/prepare_android.py rider|driver"""

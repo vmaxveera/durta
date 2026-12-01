@@ -155,6 +155,8 @@ jobs:
           cp -r repo/ci "$name/"
           cp repo/.github/workflows/build-apk.yml "$name/.github/workflows/"
           cp repo/ci/SOURCE_README.md "$name/README.md"
+          # build artifacts do not keep file modes
+          chmod +x "$name"/*/android/gradlew 2>/dev/null || true
           zip -qr "out/${name}.zip" "$name"
           unzip -l "out/${name}.zip" | tail -n 1
           ls -la out

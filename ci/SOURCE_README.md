@@ -12,14 +12,14 @@ Both apps connect to `https://durta.in/api/v1`.
 
 ## What's inside
 
-- **`rider_app/`, `driver_app/`** – Flutter projects: the app code (`lib/`), the logos (`assets/brand/`), the package versions they were built with (`pubspec.yaml`, `pubspec.lock`) and the **Android project, already set up** (`android/`: permissions, app name, launcher icons, launch screen, minimum Android 6.0, Razorpay rules).
+- **`rider_app/`, `driver_app/`** – Flutter projects: the app code (`lib/`), the logos (`assets/brand/`), the package versions they were built with (`pubspec.yaml`, `pubspec.lock`) and the **Android project, already set up** (`android/`: permissions, app name, launcher icons, launch screen, Razorpay rules). The apps run on Android 7.0 and newer.
 - **`ci/brand/`** – the DURTA logo as SVG and the 512 px icons for the Play Store listing.
 - **`ci/icons/`** – the launcher icons and launch screen of each app (already copied into `android/`).
 - **`ci/prepare_android.py`**, **`.github/workflows/build-apk.yml`** – the GitHub build (see the end).
 
 ## Build the APKs on your computer
 
-You need Flutter (stable channel), Android Studio with the Android SDK, and Java 17.
+You need Flutter 3.50 or newer (stable channel; these were built with 3.50.1), Android Studio with the Android SDK, and Java 17 or newer.
 
 ```bash
 cd rider_app
