@@ -1,0 +1,12 @@
+# made by flutter create / flutter build on the build machine
+**/android/
+**/ios/
+**/build/
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.metadata
+**/pubspec.lock
+**/test/
+out/
+.DS_Store
