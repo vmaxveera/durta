@@ -5,6 +5,13 @@ Flutter app for Android and iOS, for drivers and parcel delivery partners. Needs
 > This code was written without a Flutter compiler available, so it has **not been built or run yet**.
 > Expect to fix a few small errors on the first `flutter run`. Send me the error text and I will correct it.
 
+## New in v2.1.0
+
+- **Call drivers** sign up by choosing **Call Driver** instead of a vehicle: no vehicle number, and only driving licence, ID proof and a photo. They switch on "I can drive automatic (gearless) cars" if they can, during sign-up or later in Account. Jobs for automatic cars only go to these drivers.
+- Call driver jobs say "New call driver job" and show the customer's car ("Sedan · Automatic · Honda City · TN38AB1234"), the hours or days, and what the fare includes. The trip screen says "Driving the customer's car". There is no breakdown button, because it is the customer's car.
+- Tamil: `{n}` in the dictionary now only matches a number.
+- Needs the v2.1.0 backend.
+
 ## New in v2.0.0
 
 - **Rental and outstation offers.** Offers say "New rental" or "New outstation trip", with the package ("4 hr · 40 km") or the days. During the trip the driver sees the km driven (measured from GPS for the rental extra charge).

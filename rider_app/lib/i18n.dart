@@ -63,8 +63,10 @@ class I18n {
     _patterns = keys.map((k) {
       final names = <String>[];
       final rx = RegExp.escape(k).replaceAllMapped(RegExp(r'\\\{(\w+)\\\}|\{(\w+)\}'), (m) {
-        names.add(m.group(1) ?? m.group(2)!);
-        return r'([\s\S]+?)';
+        final name = m.group(1) ?? m.group(2)!;
+        names.add(name);
+        // {n} is always a number, so "{n} day" cannot swallow a whole sentence that ends in "day"
+        return name == 'n' ? r'(\d[\d,.]*)' : r'([\s\S]+?)';
       });
       return _Pattern(RegExp('^$rx\$'), names, _dict[k]!);
     }).toList();

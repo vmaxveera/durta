@@ -88,6 +88,8 @@ IconData vehicleIcon(String icon) {
       return Icons.airport_shuttle;
     case 'parcel':
       return Icons.inventory_2_outlined;
+    case 'driver': // v2.1 Call Driver: a driver for the customer's own car
+      return Icons.airline_seat_recline_normal;
     default:
       return Icons.directions_car;
   }

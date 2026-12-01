@@ -26,10 +26,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   final _model = TextEditingController();
   final _color = TextEditingController();
   int? _vehicleTypeId;
+  bool _automatic = false; // v2.1 call drivers: can drive automatic (gearless) cars
   bool _busy = false;
   String? _uploading;
 
   DriverProfile get _p => Session.profile!;
+
+  /// v2.1: the chosen type is Call Driver (drives customers' cars, has no vehicle)
+  bool get _callDriver {
+    for (final t in Session.config?.vehicleTypes ?? const <VehicleType>[]) {
+      if (t.id == _vehicleTypeId) return t.isCallDriver;
+    }
+    return _p.isCallDriver;
+  }
 
   @override
   void initState() {
@@ -40,6 +49,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     _model.text = _p.vehicleModel ?? '';
     _color.text = _p.vehicleColor ?? '';
     _vehicleTypeId = _p.vehicleTypeId;
+    _automatic = _p.drivesAutomatic;
   }
 
   @override
@@ -59,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       toast(context, tr('Please choose your vehicle type.'));
       return false;
     }
-    if (_number.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length < 6) {
+    if (!_callDriver && _number.text.replaceAll(RegExp(r'[^A-Za-z0-9]'), '').length < 6) {
       toast(context, tr('Please enter your vehicle number (for example TN38AB1234).'));
       return false;
     }
@@ -70,6 +80,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       'vehicle_number': _number.text.trim(),
       'vehicle_model': _model.text.trim(),
       'vehicle_color': _color.text.trim(),
+      if (_callDriver) 'drives_automatic': _automatic,
     });
     Session.profile = DriverProfile.fromJson(r as Map<String, dynamic>);
     return true;
@@ -222,15 +233,27 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ],
       ),
       const SizedBox(height: 12),
-      TextField(controller: _number, textCapitalization: TextCapitalization.characters, decoration: fieldDeco(tr('Vehicle number'), hint: 'TN38AB1234')),
-      const SizedBox(height: 12),
-      Row(
-        children: [
-          Expanded(child: TextField(controller: _model, decoration: fieldDeco(tr('Model'), hint: 'Swift Dzire'))),
-          const SizedBox(width: 12),
-          Expanded(child: TextField(controller: _color, decoration: fieldDeco(tr('Colour'), hint: 'White'))),
-        ],
-      ),
+      if (_callDriver) ...[
+        // v2.1 Call Driver: no vehicle of their own
+        Text(tr("Call Driver: you drive the customer's own car. No vehicle needed."), style: const TextStyle(color: kMute)),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _automatic,
+          onChanged: (v) => setState(() => _automatic = v),
+          title: Text(tr('I can drive automatic (gearless) cars'), style: const TextStyle(fontWeight: FontWeight.w600)),
+          subtitle: Text(tr('Jobs for automatic cars go only to drivers who can drive them.')),
+        ),
+      ] else ...[
+        TextField(controller: _number, textCapitalization: TextCapitalization.characters, decoration: fieldDeco(tr('Vehicle number'), hint: 'TN38AB1234')),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: TextField(controller: _model, decoration: fieldDeco(tr('Model'), hint: 'Swift Dzire'))),
+            const SizedBox(width: 12),
+            Expanded(child: TextField(controller: _color, decoration: fieldDeco(tr('Colour'), hint: 'White'))),
+          ],
+        ),
+      ],
       const SizedBox(height: 20),
       Text(tr('3. Documents'), style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
       const SizedBox(height: 4),
@@ -244,7 +267,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 
   List<Widget> _documentTiles({required bool readOnly}) {
-    final docs = Session.config?.docTypes ?? const <DocType>[];
+    // a call driver has no vehicle papers to upload
+    final call = _callDriver;
+    final docs = (Session.config?.docTypes ?? const <DocType>[]).where((d) => !call || d.callDriver).toList();
     return [
       for (final d in docs)
         Padding(
@@ -259,7 +284,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(tr('${d.label}${d.required ? ' *' : ''}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Text(tr('${d.label}${(call ? d.requiredCallDriver : d.required) ? ' *' : ''}'), style: const TextStyle(fontWeight: FontWeight.w700)),
                       Text(tr(_docText(_p.documents[d.key])), style: TextStyle(fontSize: 13, color: _docColor(_p.documents[d.key]?.status))),
                     ],
                   ),

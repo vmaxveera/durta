@@ -5,6 +5,13 @@ Flutter app for Android and iOS. Talks to the Stage 1 backend. By VYBE Technolog
 > This code was written without a Flutter compiler available, so it has **not been built or run yet**.
 > Expect to fix a few small errors on the first `flutter run`. Send me the error text and I will correct it.
 
+## New in v2.1.0
+
+- **Call Driver** (`lib/screens/call_driver.dart`): a driver for the rider's own car. The home screen's second row has Call Driver, Rental and Outstation. The rider chooses by the hour, one way or outstation, then their car: type, manual or automatic, and optionally the model and number. The last car is filled in again next time.
+- The booking screen shows the hours, the one-way price (including the driver's way back) or the outstation days with food and stay. The ride screen shows "Driving your car" with the car, and a person on the map until the trip starts. There is no "end ride here" for these trips.
+- Tamil: `{n}` in the dictionary now only matches a number, so an entry like "{n} day" no longer changes a whole sentence that ends in "day".
+- Needs the v2.1.0 backend. With an older backend the Call Driver tile simply does not appear.
+
 ## New in v2.0.0
 
 - **Rentals.** A Rental tile on the home screen books a car by the hour from the pickup point: choose a package ("4 hr · 40 km"), see the rates for extra km and time, and book. The ride screen shows the package, and the map stays on the pickup point.

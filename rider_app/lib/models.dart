@@ -19,6 +19,42 @@ class Service {
         description = _s(j['description']);
 
   bool get isParcel => kind == 'parcel';
+
+  /// v2.1 Call Driver: a driver for the rider's own car
+  bool get isCallDriver => kind == 'driver';
+}
+
+/// v2.1: the rider's own car, for a Call Driver booking ("Sedan · Manual · Swift Dzire · TN38AB1234").
+class CarInfo {
+  final String type, transmission;
+  final String? typeLabel, model, number, label;
+
+  CarInfo({required this.type, required this.transmission, this.typeLabel, this.model, this.number, this.label});
+
+  CarInfo.fromJson(Map<String, dynamic> j)
+      : type = '${j['type'] ?? ''}',
+        typeLabel = _s(j['type_label']),
+        transmission = '${j['transmission'] ?? ''}',
+        model = _s(j['model']),
+        number = _s(j['number']),
+        label = _s(j['label']);
+
+  /// The fields a booking sends.
+  Map<String, dynamic> toBooking() => {'car_type': type, 'car_transmission': transmission, 'car_model': model ?? '', 'car_number': number ?? ''};
+}
+
+/// v2.1 Call Driver settings: which trips can be booked, outstation extras, car types to choose from.
+class CallDriverConfig {
+  final bool hourly, outstation;
+  final double nightAllowance, returnPerKm;
+  final List<MapEntry<String, String>> carTypes; // key -> label
+
+  CallDriverConfig.fromJson(Map<String, dynamic>? j)
+      : hourly = j?['hourly'] == true,
+        outstation = j?['outstation'] == true,
+        nightAllowance = _d(j?['night_allowance']),
+        returnPerKm = _d(j?['return_per_km']),
+        carTypes = ((j?['car_types'] as List?) ?? []).map((e) => MapEntry('${(e as Map)['key']}', '${e['label']}')).toList();
 }
 
 class AppConfig {
@@ -33,6 +69,9 @@ class AppConfig {
 
   /// v2.0: rentals, outstation trips, chat with the driver, invite codes
   final bool rentals, outstation, chatEnabled, referralEnabled;
+
+  /// v2.1: Call Driver
+  final CallDriverConfig callDriver;
 
   AppConfig.fromJson(Map<String, dynamic> j)
       : appName = '${j['app_name'] ?? 'VYBE Cabs'}',
@@ -52,6 +91,7 @@ class AppConfig {
         outstation = j['trips']?['outstation'] == true,
         chatEnabled = j['chat_enabled'] == true,
         referralEnabled = j['referral_enabled'] == true,
+        callDriver = CallDriverConfig.fromJson(j['call_driver'] as Map<String, dynamic>?),
         services = ((j['services'] as List?) ?? []).map((e) => Service.fromJson(e as Map<String, dynamic>)).toList();
 }
 
@@ -65,8 +105,12 @@ class UserProfile {
   final String? ridePin;
   final bool usePin, pinChoice;
 
+  /// v2.1: the car of the rider's last Call Driver booking, to fill in the next one
+  final CarInfo? car;
+
   UserProfile.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
+        car = j['car'] is Map<String, dynamic> ? CarInfo.fromJson(j['car'] as Map<String, dynamic>) : null,
         phone = '${j['phone'] ?? ''}',
         name = _s(j['name']),
         email = _s(j['email']),
@@ -145,8 +189,16 @@ class Estimate {
   final double driverAllowance;
   final int maxDays;
 
+  /// v2.1 Call Driver outstation: days charged, nights away (food and stay), the driver's way back
+  final int daysBilled, nights;
+  final double nightAllowance, returnFare;
+
   Estimate.fromJson(Map<String, dynamic> j)
       : km = _d(j['distance_km']),
+        daysBilled = j['days_billed'] == null ? 1 : _i(j['days_billed']),
+        nights = _i(j['nights'] ?? 0),
+        nightAllowance = _d(j['night_allowance']),
+        returnFare = _d(j['return_fare']),
         packages = ((j['packages'] as List?) ?? []).map((e) => RentalSlot.fromJson(e as Map<String, dynamic>)).toList(),
         package = j['package'] is Map<String, dynamic> ? RentalSlot.fromJson(j['package'] as Map<String, dynamic>) : null,
         kmBilled = j['km_billed'] == null ? null : _d(j['km_billed']),
@@ -212,8 +264,12 @@ class TripInfo {
   final int days;
   final double extraKmRate, extraHourRate, extra, actualKm, driverAllowance;
 
+  /// v2.1 Call Driver outstation one way: the driver's way back
+  final double returnFare;
+
   TripInfo.fromJson(Map<String, dynamic>? j)
       : type = '${j?['type'] ?? 'city'}',
+        returnFare = _d(j?['return_fare']),
         label = _s(j?['label']),
         roundTrip = j?['round_trip'] == true,
         days = j?['days'] == null ? 1 : _i(j!['days']),
@@ -257,8 +313,12 @@ class Ride {
   final bool chatOpen;
   final int chatUnread;
 
+  /// v2.1 Call Driver: the rider's own car that the driver drives
+  final CarInfo? car;
+
   Ride.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
+        car = j['car'] is Map<String, dynamic> ? CarInfo.fromJson(j['car'] as Map<String, dynamic>) : null,
         trip = TripInfo.fromJson(j['trip'] as Map<String, dynamic>?),
         chatOpen = j['chat']?['open'] == true,
         chatUnread = _i(j['chat']?['unread'] ?? 0),
@@ -302,6 +362,7 @@ class Ride {
         driver = j['driver'] is Map<String, dynamic> ? RideDriver.fromJson(j['driver'] as Map<String, dynamic>) : null;
 
   bool get isParcel => kind == 'parcel';
+  bool get isCallDriver => kind == 'driver';
   bool get isScheduled => status == 'scheduled';
   bool get isLive => const ['searching', 'accepted', 'arrived', 'started'].contains(status);
   bool get needsPayment => status == 'completed' && paymentMethod == 'online' && paymentStatus == 'pending';

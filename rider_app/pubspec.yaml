@@ -1,7 +1,7 @@
 name: vybe_cabs_rider
 description: VYBE Cabs - rider app. By VYBE Technologies.
 publish_to: 'none'
-version: 2.0.0+10
+version: 2.1.0+11
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

@@ -430,7 +430,14 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           children: [
             Expanded(
-              child: Text(tr(o.trip.isRental ? 'New rental' : o.trip.isOutstation ? 'New outstation trip' : (o.isParcel ? 'New parcel delivery' : 'New ${o.service} ride')),
+              child: Text(
+                  tr(o.isCallDriver
+                      ? 'New call driver job'
+                      : o.trip.isRental
+                          ? 'New rental'
+                          : o.trip.isOutstation
+                              ? 'New outstation trip'
+                              : (o.isParcel ? 'New parcel delivery' : 'New ${o.service} ride')),
                   style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
             ),
             Container(
@@ -443,14 +450,18 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(height: 10),
         _place(Icons.trip_origin, kGreen, o.pickup.address, o.pickupDistanceKm != null ? '${o.pickupDistanceKm!.toStringAsFixed(1)} km away' : null),
         const SizedBox(height: 8),
-        _place(Icons.location_on, kRed, o.drop.address, '${o.km.toStringAsFixed(1)} km trip'),
+        _place(Icons.location_on, kRed, o.drop.address, o.km > 0 ? '${o.km.toStringAsFixed(1)} km trip' : null),
         if (o.parcelDescription != null) ...[
           const SizedBox(height: 8),
           Text(tr('Parcel: ${o.parcelDescription}'), style: const TextStyle(color: kMute)),
         ],
-        if (!o.trip.isCity) ...[
+        if (o.car != null) ...[
           const SizedBox(height: 8),
-          _tripNote(o.trip),
+          _carLine(o.car!),
+        ],
+        if (!o.trip.isCity || o.isCallDriver) ...[
+          const SizedBox(height: 8),
+          _tripNote(o.trip, callDriver: o.isCallDriver),
         ],
         const SizedBox(height: 12),
         Row(
@@ -480,9 +491,13 @@ class _HomeScreenState extends State<HomeScreen> {
           _place(Icons.trip_origin, kGreen, r.pickup.address, null),
           const SizedBox(height: 10),
           _person(r.isParcel ? 'Sender: $who' : who, r.riderPhone, '★ ${r.riderRating.toStringAsFixed(1)}', r),
-          if (!r.trip.isCity) ...[
+          if (r.car != null) ...[
             const SizedBox(height: 8),
-            _tripNote(r.trip),
+            _carLine(r.car!),
+          ],
+          if (!r.trip.isCity || r.isCallDriver) ...[
+            const SizedBox(height: 8),
+            _tripNote(r.trip, callDriver: r.isCallDriver),
           ],
           const SizedBox(height: 12),
           Row(
@@ -496,7 +511,8 @@ class _HomeScreenState extends State<HomeScreen> {
         ]);
       case 'arrived':
         return _col([
-          Text(tr(r.isParcel ? 'Collect the parcel' : 'Rider is coming'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(tr(r.isParcel ? 'Collect the parcel' : (r.isCallDriver ? 'Meet the customer at the car' : 'Rider is coming')),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(tr(r.isParcel ? 'Ask the sender for the 4-digit pickup OTP.' : 'Ask the rider for the 4-digit OTP shown in their app.'), style: const TextStyle(color: kMute)),
           if (r.parcelDescription != null) Text(tr('Parcel: ${r.parcelDescription}'), style: const TextStyle(color: kMute)),
@@ -505,6 +521,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 style: const TextStyle(color: kMute, fontSize: 13)),
           const SizedBox(height: 10),
           _person(r.isParcel ? 'Sender: $who' : who, r.riderPhone, null, r),
+          if (r.car != null) ...[
+            const SizedBox(height: 8),
+            _carLine(r.car!),
+          ],
           const SizedBox(height: 10),
           _otpField(r.isParcel ? 'Pickup OTP' : 'Trip OTP'),
           ElevatedButton(
@@ -524,13 +544,19 @@ class _HomeScreenState extends State<HomeScreen> {
         ]);
       default: // started
         return _col([
-          Text(tr(r.isParcel ? 'Deliver the parcel' : 'Trip in progress'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(tr(r.isParcel ? 'Deliver the parcel' : (r.isCallDriver ? "Driving the customer's car" : 'Trip in progress')),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
-          _place(Icons.location_on, kRed, r.drop.address, '${r.km.toStringAsFixed(1)} km · ${money(r.fare)} · ${_payLabel(r.paymentMethod)}'),
+          _place(Icons.location_on, kRed, r.drop.address,
+              r.km > 0 ? '${r.km.toStringAsFixed(1)} km · ${money(r.fare)} · ${_payLabel(r.paymentMethod)}' : '${money(r.fare)} · ${tr(_payLabel(r.paymentMethod))}'),
           const SizedBox(height: 10),
+          if (r.car != null) ...[
+            _carLine(r.car!),
+            const SizedBox(height: 8),
+          ],
           if (r.trip.isRental) ...[
             Text(tr('${r.trip.actualKm.toStringAsFixed(1)} km driven'), style: const TextStyle(fontWeight: FontWeight.w700)),
-            _tripNote(r.trip),
+            _tripNote(r.trip, callDriver: r.isCallDriver),
             const SizedBox(height: 10),
           ],
           if (r.chatOpen) ...[
@@ -560,7 +586,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          if (!r.isParcel && r.trip.isCity)
+          // the customer's own car is not the driver's breakdown to report
+          if (!r.isParcel && !r.isCallDriver && r.trip.isCity)
             TextButton(onPressed: _busy ? null : _breakdown, child: Text(tr('Vehicle broke down? End trip here'), style: TextStyle(color: kRed))),
         ]);
     }
@@ -681,12 +708,44 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       );
 
-  /// v2.0: what a rental or outstation trip means for the driver.
-  Widget _tripNote(TripInfo t) => Text(
-        tr(t.isRental
+  /// v2.0: what a rental or outstation trip means for the driver. v2.1: the same for a call driver job.
+  Widget _tripNote(TripInfo t, {bool callDriver = false}) => Text(
+        callDriver ? _callDriverNote(t) : tr(t.isRental
             ? '${t.label ?? ''} rental · extra ${money(t.extraKmRate)}/km, ${money(t.extraHourRate)}/hour'
             : 'Driver allowance ${money(t.driverAllowance)} included. The rider pays tolls and parking.'),
         style: const TextStyle(color: kMute, fontSize: 13),
+      );
+
+  String _callDriverNote(TripInfo t) {
+    if (t.isRental) return tr('${t.label ?? ''} with the customer · extra ${money(t.extraHourRate)}/hour');
+    if (t.isOutstation) {
+      return [
+        tr(t.label ?? 'Outstation'),
+        if (t.driverAllowance > 0) tr('Food and stay ${money(t.driverAllowance)} included.'),
+        if (t.returnFare > 0) tr('Your way back ${money(t.returnFare)} included.'),
+        tr('The customer pays fuel, tolls and parking.'),
+      ].join(' ');
+    }
+    return tr('Take the car to the drop point. The fare includes your way back.');
+  }
+
+  /// v2.1 Call Driver: the customer's car ("Sedan · Automatic · Swift Dzire · TN38AB1234").
+  Widget _carLine(CarInfo c) => Row(
+        children: [
+          const Icon(Icons.directions_car_outlined, size: 20, color: kInk),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              [
+                if (c.typeLabel != null) tr(c.typeLabel!),
+                tr(c.isAutomatic ? 'Automatic' : 'Manual'),
+                if (c.model != null) c.model!,
+                if (c.number != null) c.number!,
+              ].join(' · '),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       );
 
   Future<void> _openChat(Ride r) async {

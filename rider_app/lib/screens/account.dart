@@ -198,7 +198,7 @@ class _AccountScreenState extends State<AccountScreen> {
             const SizedBox(height: 8),
             TextButton(onPressed: _delete, child: Text(tr('Delete my account'), style: TextStyle(color: kRed))),
             const SizedBox(height: 16),
-            Center(child: Text(tr('VYBE Cabs v2.0.0 · VYBE Technologies'), style: TextStyle(color: kMute, fontSize: 12))),
+            Center(child: Text(tr('VYBE Cabs v2.1.0 · VYBE Technologies'), style: TextStyle(color: kMute, fontSize: 12))),
           ],
         ),
       ),

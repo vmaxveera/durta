@@ -13,6 +13,7 @@ import '../session.dart';
 import '../theme.dart';
 import 'account.dart';
 import 'booking.dart';
+import 'call_driver.dart';
 import 'history.dart';
 import 'parcel_details.dart';
 import 'place_search.dart';
@@ -129,6 +130,17 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => BookingScreen(pickup: pickup, drop: drop, tripType: type)));
   }
 
+  /// v2.1 Call Driver: choose hourly / one way / outstation and the car first.
+  void _callDriver(Service s) {
+    final pickup = _pickup;
+    if (pickup == null) {
+      toast(context, tr('Set your pickup point first.'));
+      _changePickup();
+      return;
+    }
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CallDriverScreen(service: s, pickup: pickup)));
+  }
+
   void _open(Widget screen) {
     Navigator.of(context).pop(); // close the drawer
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)).then((_) {
@@ -141,6 +153,15 @@ class _HomeScreenState extends State<HomeScreen> {
     final pickup = _pickup;
     final supportPhone = Session.config?.supportPhone ?? '';
     final services = Session.config?.services ?? const <Service>[];
+    // rides and parcels in the first row; Call Driver, Rental and Outstation in the second
+    final mainServices = services.where((s) => !s.isCallDriver).toList();
+    final driverServices = services.where((s) => s.isCallDriver).toList();
+    final rentals = Session.config?.rentals == true, outstation = Session.config?.outstation == true;
+    final second = <Widget>[
+      for (final s in driverServices) _tripTile(s.slug, vehicleIcon(s.icon), s.name, onTap: () => _callDriver(s)),
+      if (rentals) _tripTile('rental', Icons.timer_outlined, 'Rental'),
+      if (outstation) _tripTile('outstation', Icons.add_road, 'Outstation'),
+    ];
     return Scaffold(
       key: _scaffold,
       drawer: Drawer(
@@ -238,21 +259,23 @@ class _HomeScreenState extends State<HomeScreen> {
                       else ...[
                         Text(tr('What do you need?'), style: TextStyle(fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            for (var i = 0; i < services.length; i++) ...[
-                              if (i > 0) const SizedBox(width: 8),
-                              Expanded(child: _serviceTile(services[i])),
+                        if (mainServices.isNotEmpty)
+                          Row(
+                            children: [
+                              for (var i = 0; i < mainServices.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(child: _serviceTile(mainServices[i])),
+                              ],
                             ],
-                          ],
-                        ),
-                        if (Session.config?.rentals == true || Session.config?.outstation == true) ...[
+                          ),
+                        if (second.isNotEmpty) ...[
                           const SizedBox(height: 8),
                           Row(
                             children: [
-                              if (Session.config?.rentals == true) Expanded(child: _tripTile('rental', Icons.timer_outlined, 'Rental')),
-                              if (Session.config?.rentals == true && Session.config?.outstation == true) const SizedBox(width: 8),
-                              if (Session.config?.outstation == true) Expanded(child: _tripTile('outstation', Icons.add_road, 'Outstation')),
+                              for (var i = 0; i < second.length; i++) ...[
+                                if (i > 0) const SizedBox(width: 8),
+                                Expanded(child: second[i]),
+                              ],
                             ],
                           ),
                         ],
@@ -289,20 +312,20 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
 
-  Widget _tripTile(String type, IconData icon, String label) => Material(
+  Widget _tripTile(String type, IconData icon, String label, {VoidCallback? onTap}) => Material(
         color: kPaper,
         borderRadius: BorderRadius.circular(14),
         child: InkWell(
           borderRadius: BorderRadius.circular(14),
-          onTap: () => _trip(type),
+          onTap: onTap ?? () => _trip(type),
           child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Icon(icon, size: 22, color: kInk),
-                const SizedBox(width: 8),
-                Text(tr(label), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+                const SizedBox(width: 6),
+                Flexible(child: Text(tr(label), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13))),
               ],
             ),
           ),

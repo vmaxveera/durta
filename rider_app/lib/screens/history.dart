@@ -101,7 +101,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(tr('${r.isParcel ? 'Parcel · ' : ''}${r.vehicleType}  ·  ${r.km.toStringAsFixed(1)} km  ·  ${r.code}'), style: const TextStyle(color: kMute, fontSize: 13)),
+                      Text(tr('${r.isParcel ? 'Parcel · ' : ''}${r.vehicleType}  ·  ${r.trip.isRental ? (r.trip.label ?? '') : '${r.km.toStringAsFixed(1)} km'}  ·  ${r.code}'),
+                          style: const TextStyle(color: kMute, fontSize: 13)),
                       Text(tr(money(r.fare)), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
                     ],
                   ),

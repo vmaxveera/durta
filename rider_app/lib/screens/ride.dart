@@ -14,6 +14,7 @@ import '../models.dart';
 import '../session.dart';
 import '../theme.dart';
 import 'booking.dart';
+import 'call_driver.dart';
 import 'chat.dart';
 import 'home.dart';
 import 'splash.dart';
@@ -120,13 +121,20 @@ class _RideScreenState extends State<RideScreen> {
 
   /// Lines explaining anything added on top of the upfront fare.
   List<Widget> _extras() => [
-        if (_ride.trip.isRental)
+        // v2.1 Call Driver: hours with a driver, extra time only; outstation without tolls note
+        if (_ride.trip.isRental && _ride.isCallDriver)
+          Text(tr('${_ride.trip.label ?? ''} with a driver · extra ${money(_ride.trip.extraHourRate)}/hour'), style: const TextStyle(color: kMute, fontSize: 13)),
+        if (_ride.trip.isRental && _ride.isCallDriver && _ride.trip.extra > 0)
+          Text(tr('Includes ${money(_ride.trip.extra)} for extra time'), style: const TextStyle(color: kMute, fontSize: 13)),
+        if (_ride.trip.isRental && !_ride.isCallDriver)
           Text(tr('${_ride.trip.label ?? ''} rental · extra ${money(_ride.trip.extraKmRate)}/km, ${money(_ride.trip.extraHourRate)}/hour'),
               style: const TextStyle(color: kMute, fontSize: 13)),
-        if (_ride.trip.isRental && _ride.trip.extra > 0)
+        if (_ride.trip.isRental && !_ride.isCallDriver && _ride.trip.extra > 0)
           Text(tr('Includes ${money(_ride.trip.extra)} for extra time and kilometres (${_ride.trip.actualKm.toStringAsFixed(1)} km driven)'),
               style: const TextStyle(color: kMute, fontSize: 13)),
-        if (_ride.trip.isOutstation)
+        if (_ride.trip.isOutstation && _ride.isCallDriver)
+          Text(tr('${_ride.trip.label ?? ''} · fuel, tolls and parking are yours'), style: const TextStyle(color: kMute, fontSize: 13)),
+        if (_ride.trip.isOutstation && !_ride.isCallDriver)
           Text(tr('${_ride.trip.label ?? ''} · tolls and parking are paid on the way'), style: const TextStyle(color: kMute, fontSize: 13)),
         if (_ride.waitingCharge > 0)
           Text(tr('Includes waiting charge of ${money(_ride.waitingCharge)}'), style: const TextStyle(color: kMute, fontSize: 13)),
@@ -226,7 +234,9 @@ class _RideScreenState extends State<RideScreen> {
                   markers: [
                     pinMarker(_ride.pickup.point, color: kGreen),
                     if (!_ride.trip.isRental) pinMarker(_ride.drop.point, color: kRed),
-                    if (car != null) carMarker(car),
+                    if (car != null)
+                      carMarker(car,
+                          icon: _ride.isCallDriver ? (_ride.status == 'started' ? Icons.directions_car : Icons.person) : (_ride.isParcel ? Icons.two_wheeler : Icons.local_taxi)),
                   ],
                 ),
                 if (const ['accepted', 'arrived', 'started'].contains(_ride.status))
@@ -285,7 +295,7 @@ class _RideScreenState extends State<RideScreen> {
         ]);
       case 'searching':
         return _column([
-          Text(tr(_ride.isParcel ? 'Finding a delivery partner...' : 'Finding a driver near you...'),
+          Text(tr(_ride.isParcel ? 'Finding a delivery partner...' : (_ride.isCallDriver ? 'Finding a driver for your car...' : 'Finding a driver near you...')),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 12),
           const LinearProgressIndicator(color: kYellow, backgroundColor: kLine),
@@ -324,7 +334,7 @@ class _RideScreenState extends State<RideScreen> {
       case 'started':
         final parcel = _ride.parcel;
         return _column([
-          Text(tr(_ride.isParcel ? 'Your parcel is on the way' : 'On the way to your destination'),
+          Text(tr(_ride.isParcel ? 'Your parcel is on the way' : (_ride.isCallDriver ? 'Your driver is driving your car' : 'On the way to your destination')),
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           const SizedBox(height: 6),
           Text(tr(_ride.drop.address), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: kMute)),
@@ -345,7 +355,7 @@ class _RideScreenState extends State<RideScreen> {
           ..._extras(),
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: _busy ? null : _shareTrip, icon: const Icon(Icons.share_location), label: Text(tr('Share trip'))),
-          if (!_ride.isParcel && _ride.trip.type == 'city') ...[
+          if (!_ride.isParcel && !_ride.isCallDriver && _ride.trip.type == 'city') ...[
             const SizedBox(height: 10),
             OutlinedButton(onPressed: _busy ? null : _endEarly, child: Text(tr('End ride here'))),
           ],
@@ -497,7 +507,7 @@ class _RideScreenState extends State<RideScreen> {
 
   Widget _completed() {
     return _column([
-      Text(tr(_ride.endedEarly ? 'Trip ended early' : (_ride.isParcel ? 'Parcel delivered' : 'You have arrived')),
+      Text(tr(_ride.endedEarly ? 'Trip ended early' : (_ride.isParcel ? 'Parcel delivered' : (_ride.isCallDriver ? 'Trip completed' : 'You have arrived'))),
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
       if (_ride.endedEarly) ...[
         const SizedBox(height: 8),
@@ -537,7 +547,7 @@ class _RideScreenState extends State<RideScreen> {
       ] else if (!_ride.rated) ...[
         Text(tr(_ride.paymentMethod == 'cash' ? 'Please pay the driver in cash.' : 'Paid. Thank you!'), style: const TextStyle(color: kMute)),
         const SizedBox(height: 10),
-        Text(tr(_ride.isParcel ? 'How was the delivery?' : 'How was your ride?'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(tr(_ride.isParcel ? 'How was the delivery?' : (_ride.isCallDriver ? 'How was your driver?' : 'How was your ride?')), style: const TextStyle(fontWeight: FontWeight.w700)),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -614,8 +624,14 @@ class _RideScreenState extends State<RideScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(tr('${d.name}  ★ ${d.rating.toStringAsFixed(1)}'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              Text(tr(d.vehicleNumber ?? ''), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1)),
-              if (car.isNotEmpty) Text(tr(car), style: const TextStyle(color: kMute, fontSize: 13)),
+              // a call driver has no vehicle: show the rider's own car that they drive
+              if (_ride.isCallDriver && _ride.car != null) ...[
+                Text(tr('Driving your car'), style: const TextStyle(color: kMute, fontSize: 13)),
+                Text(carText(_ride.car!), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+              ] else ...[
+                Text(tr(d.vehicleNumber ?? ''), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                if (car.isNotEmpty) Text(tr(car), style: const TextStyle(color: kMute, fontSize: 13)),
+              ],
             ],
           ),
         ),

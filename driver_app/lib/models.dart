@@ -6,24 +6,49 @@ String? _s(dynamic v) => (v == null || '$v'.isEmpty) ? null : '$v';
 
 class VehicleType {
   final int id;
-  final String name, icon;
+  final String name, icon, kind;
   final bool driverSelectable;
 
   VehicleType.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
         name = '${j['name']}',
         icon = '${j['icon']}',
+        kind = '${j['kind'] ?? 'ride'}',
         driverSelectable = j['driver_selectable'] != false;
+
+  /// v2.1 Call Driver: these drivers drive the customer's own car and have no vehicle
+  bool get isCallDriver => kind == 'driver';
 }
 
 class DocType {
   final String key, label;
   final bool required;
 
+  /// v2.1: a call driver uploads only the documents marked callDriver (no vehicle papers)
+  final bool callDriver, requiredCallDriver;
+
   DocType.fromJson(Map<String, dynamic> j)
       : key = '${j['key']}',
         label = '${j['label']}',
-        required = j['required'] == true;
+        required = j['required'] == true,
+        callDriver = j['call_driver'] != false,
+        requiredCallDriver = j['required_call_driver'] == true;
+}
+
+/// v2.1 Call Driver: the customer's car ("Sedan · Manual · Swift Dzire · TN38AB1234").
+class CarInfo {
+  final String type, transmission;
+  final String? typeLabel, model, number, label;
+
+  CarInfo.fromJson(Map<String, dynamic> j)
+      : type = '${j['type'] ?? ''}',
+        typeLabel = _s(j['type_label']),
+        transmission = '${j['transmission'] ?? ''}',
+        model = _s(j['model']),
+        number = _s(j['number']),
+        label = _s(j['label']);
+
+  bool get isAutomatic => transmission == 'automatic';
 }
 
 class AppConfig {
@@ -75,8 +100,13 @@ class DriverProfile {
   final double wallet, rating;
   final Map<String, DocStatus> documents;
 
+  /// v2.1 Call Driver: drives customers' cars (no vehicle); can they drive automatic cars?
+  final bool isCallDriver, drivesAutomatic;
+
   DriverProfile.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
+        isCallDriver = j['is_call_driver'] == true,
+        drivesAutomatic = j['drives_automatic'] == true,
         phone = '${j['phone'] ?? ''}',
         status = '${j['status'] ?? 'new'}',
         name = _s(j['name']),
@@ -110,8 +140,12 @@ class TripInfo {
   final String? label;
   final double extraKmRate, extraHourRate, extra, actualKm, driverAllowance;
 
+  /// v2.1 Call Driver outstation one way: the driver's way back
+  final double returnFare;
+
   TripInfo.fromJson(Map<String, dynamic>? j)
       : type = '${j?['type'] ?? 'city'}',
+        returnFare = _d(j?['return_fare']),
         label = _s(j?['label']),
         extraKmRate = _d(j?['extra_km_rate']),
         extraHourRate = _d(j?['extra_hour_rate']),
@@ -133,8 +167,12 @@ class Offer {
   final double? pickupDistanceKm;
   final TripInfo trip;
 
+  /// v2.1 Call Driver: the customer's car to drive
+  final CarInfo? car;
+
   Offer.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
+        car = j['car'] is Map<String, dynamic> ? CarInfo.fromJson(j['car'] as Map<String, dynamic>) : null,
         trip = TripInfo.fromJson(j['trip'] as Map<String, dynamic>?),
         expiresIn = _i(j['expires_in']),
         kind = '${j['kind'] ?? 'ride'}',
@@ -149,6 +187,7 @@ class Offer {
         pickupDistanceKm = j['pickup_distance_km'] == null ? null : _d(j['pickup_distance_km']);
 
   bool get isParcel => kind == 'parcel';
+  bool get isCallDriver => kind == 'driver';
 }
 
 class Ride {
@@ -178,8 +217,12 @@ class Ride {
   final bool chatOpen;
   final int chatUnread;
 
+  /// v2.1 Call Driver: the customer's car to drive
+  final CarInfo? car;
+
   Ride.fromJson(Map<String, dynamic> j)
       : id = _i(j['id']),
+        car = j['car'] is Map<String, dynamic> ? CarInfo.fromJson(j['car'] as Map<String, dynamic>) : null,
         trip = TripInfo.fromJson(j['trip'] as Map<String, dynamic>?),
         chatOpen = j['chat']?['open'] == true,
         chatUnread = _i(j['chat']?['unread'] ?? 0),
@@ -217,6 +260,7 @@ class Ride {
         originalFare = j['original_fare'] == null ? null : _d(j['original_fare']);
 
   bool get isParcel => kind == 'parcel';
+  bool get isCallDriver => kind == 'driver';
   bool get cashToCollect => paymentMethod == 'cash';
   bool get awaitingOnlinePayment => status == 'completed' && paymentMethod == 'online' && paymentStatus == 'pending';
 }

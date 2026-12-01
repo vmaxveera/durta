@@ -8,6 +8,7 @@ import '../map_view.dart';
 import '../models.dart';
 import '../session.dart';
 import '../theme.dart';
+import 'call_driver.dart';
 import 'ride.dart';
 import 'splash.dart';
 import '../i18n.dart';
@@ -25,7 +26,10 @@ class BookingScreen extends StatefulWidget {
 
   /// v2.0: 'city' (normal ride), 'rental' or 'outstation'.
   final String tripType;
-  const BookingScreen({super.key, required this.pickup, this.drop, this.service, this.parcel, this.tripType = 'city'});
+
+  /// v2.1 Call Driver: the rider's own car (with a Call Driver service), otherwise null.
+  final CarInfo? car;
+  const BookingScreen({super.key, required this.pickup, this.drop, this.service, this.parcel, this.tripType = 'city', this.car});
 
   @override
   State<BookingScreen> createState() => _BookingScreenState();
@@ -51,6 +55,7 @@ class _BookingScreenState extends State<BookingScreen> {
   bool get _isParcel => widget.parcel != null;
   bool get _rental => widget.tripType == 'rental';
   bool get _outstation => widget.tripType == 'outstation';
+  bool get _cd => widget.service?.isCallDriver == true;
 
   Map<String, dynamic> get _trip => {
         'pickup': widget.pickup.toJson(),
@@ -129,9 +134,18 @@ class _BookingScreenState extends State<BookingScreen> {
         if (_rental) 'package_id': _estimate?.options.firstWhere((o) => o.vehicleTypeId == vehicleId).packageId,
         'payment_method': _payment,
         ...?widget.parcel,
+        if (_cd) ...?widget.car?.toBooking(),
         if (_appliedPromo.isNotEmpty) 'promo_code': _appliedPromo,
         if (_when != null) 'scheduled_at': _stamp(_when!),
       });
+      if (_cd) {
+        // the car is kept on the rider's profile, to fill in the next booking
+        try {
+          Session.profile = UserProfile.fromJson(await Api.get('user/profile') as Map<String, dynamic>);
+        } catch (_) {
+          // not important
+        }
+      }
       if (mounted) replaceAll(context, RideScreen(ride: Ride.fromJson(r as Map<String, dynamic>)));
     } on ApiException catch (e) {
       if (mounted) {
@@ -151,7 +165,7 @@ class _BookingScreenState extends State<BookingScreen> {
       }
     }
     return Scaffold(
-      appBar: AppBar(title: Text(tr(_rental ? 'Rental' : _outstation ? 'Outstation' : _isParcel ? 'Send a parcel' : 'Choose your ${widget.service?.name ?? 'ride'}'))),
+      appBar: AppBar(title: Text(tr(_cd ? widget.service!.name : _rental ? 'Rental' : _outstation ? 'Outstation' : _isParcel ? 'Send a parcel' : 'Choose your ${widget.service?.name ?? 'ride'}'))),
       body: Column(
         children: [
           SizedBox(
@@ -182,16 +196,30 @@ class _BookingScreenState extends State<BookingScreen> {
                             _addressRow(Icons.location_on, kRed, widget.drop!.address),
                             const SizedBox(height: 6),
                           ],
-                          Text(
-                              tr(_rental
-                                  ? 'Starts and ends at the pickup point'
-                                  : _outstation && _roundTrip
-                                      ? '${est.km.toStringAsFixed(1)} km each way · charged for ${est.kmBilled ?? est.km} km'
-                                      : '${est.km.toStringAsFixed(1)} km  ·  about ${est.minutes.round()} min'),
-                              style: const TextStyle(color: kMute)),
+                          Text(tr(_distanceText(est)), style: const TextStyle(color: kMute)),
+                          if (_cd && widget.car != null) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(Icons.directions_car_outlined, size: 18, color: kInk),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(carText(widget.car!), style: const TextStyle(fontWeight: FontWeight.w600))),
+                              ],
+                            ),
+                          ],
                           const SizedBox(height: 12),
                           if (_rental) ..._rentalChoices(est),
                           if (_outstation) ..._outstationChoices(est),
+                          if (_cd && !_rental && !_outstation) ...[
+                            Text(
+                                [
+                                  tr('The driver takes your car to the drop point.'),
+                                  tr("The fare includes the driver's way back."),
+                                  tr('Fuel, tolls and parking are yours.'),
+                                ].join(' '),
+                                style: const TextStyle(color: kMute, fontSize: 13)),
+                            const SizedBox(height: 12),
+                          ],
                           for (final o in est.options) _optionTile(o),
                           const SizedBox(height: 12),
                           if (est.areaCharges.isNotEmpty)
@@ -333,9 +361,19 @@ class _BookingScreenState extends State<BookingScreen> {
         ),
       );
 
-  /// Rental packages: 1 hr · 10 km, 2 hr · 20 km ...
+  String _distanceText(Estimate est) {
+    if (_rental) return _cd ? 'The driver comes to your car at the pickup point' : 'Starts and ends at the pickup point';
+    final km = est.km.toStringAsFixed(1);
+    if (_outstation && _cd) {
+      return '$km km${_roundTrip ? ' each way' : ''} · charged for ${est.daysBilled == 1 ? '1 day' : '${est.daysBilled} days'}';
+    }
+    if (_outstation && _roundTrip) return '$km km each way · charged for ${est.kmBilled ?? est.km} km';
+    return '$km km  ·  about ${est.minutes.round()} min';
+  }
+
+  /// Rental packages: 1 hr · 10 km, 2 hr · 20 km ... (for a call driver, hours only)
   List<Widget> _rentalChoices(Estimate est) => [
-        Text(tr('Package'), style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(tr(_cd ? 'Hours' : 'Package'), style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 6),
         Wrap(
           spacing: 8,
@@ -355,7 +393,10 @@ class _BookingScreenState extends State<BookingScreen> {
           ],
         ),
         const SizedBox(height: 6),
-        Text(tr('Keep the car and driver for the package, with stops anywhere. More time or kilometres are charged at the end.'),
+        Text(
+            tr(_cd
+                ? 'The driver stays with you and your car for these hours. More time is charged at the end. Fuel and parking are yours.'
+                : 'Keep the car and driver for the package, with stops anywhere. More time or kilometres are charged at the end.'),
             style: const TextStyle(color: kMute, fontSize: 13)),
         const SizedBox(height: 12),
       ];
@@ -403,7 +444,14 @@ class _BookingScreenState extends State<BookingScreen> {
           ],
         ),
         const SizedBox(height: 6),
-        Text(tr("Includes the driver's allowance (${money(est.driverAllowance)}). Tolls, parking and state permits are paid on the way."),
+        Text(
+            _cd
+                ? [
+                    if (est.nights > 0) tr("Includes ${money(est.driverAllowance)} for the driver's food and stay (${money(est.nightAllowance)} a night)."),
+                    if (est.returnFare > 0) tr("Includes ${money(est.returnFare)} for the driver's way back."),
+                    tr('Fuel, tolls and parking are yours.'),
+                  ].join(' ')
+                : tr("Includes the driver's allowance (${money(est.driverAllowance)}). Tolls, parking and state permits are paid on the way."),
             style: const TextStyle(color: kMute, fontSize: 13)),
         const SizedBox(height: 12),
       ];
@@ -440,13 +488,19 @@ class _BookingScreenState extends State<BookingScreen> {
                   children: [
                     Text(tr(o.name), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     Text(
-                      tr(o.kind == 'parcel'
-                          ? (o.maxWeightKg != null ? 'Up to ${o.maxWeightKg!.toStringAsFixed(0)} kg' : 'Parcel delivery')
-                          : '${o.capacity} seat${o.capacity == 1 ? '' : 's'}'),
+                      tr(o.kind == 'driver'
+                          ? 'Drives your car'
+                          : o.kind == 'parcel'
+                              ? (o.maxWeightKg != null ? 'Up to ${o.maxWeightKg!.toStringAsFixed(0)} kg' : 'Parcel delivery')
+                              : '${o.capacity} seat${o.capacity == 1 ? '' : 's'}'),
                       style: const TextStyle(color: kMute, fontSize: 13),
                     ),
                     if (o.extraKmRate != null)
-                      Text(tr('Extra ${money(o.extraKmRate!)}/km · ${money(o.extraHourRate ?? 0)}/hour'), style: const TextStyle(color: kMute, fontSize: 12)),
+                      Text(
+                          tr((o.extraKmRate ?? 0) > 0
+                              ? 'Extra ${money(o.extraKmRate!)}/km · ${money(o.extraHourRate ?? 0)}/hour'
+                              : 'Extra ${money(o.extraHourRate ?? 0)}/hour'),
+                          style: const TextStyle(color: kMute, fontSize: 12)),
                     if (o.surgeLabel != null)
                       Container(
                         margin: const EdgeInsets.only(top: 3),

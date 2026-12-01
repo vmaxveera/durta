@@ -126,13 +126,13 @@ Marker pinMarker(LatLng point, {required Color color, IconData icon = Icons.loca
       child: Icon(icon, color: color, size: 44),
     );
 
-Marker carMarker(LatLng point, {double size = 34}) => Marker(
+Marker carMarker(LatLng point, {double size = 34, IconData icon = Icons.local_taxi}) => Marker(
       point: point,
       width: size,
       height: size,
       child: Container(
         decoration: BoxDecoration(color: kYellow, shape: BoxShape.circle, border: Border.all(color: kInk, width: 2)),
-        child: Icon(Icons.local_taxi, color: kInk, size: size * 0.6),
+        child: Icon(icon, color: kInk, size: size * 0.6),
       ),
     );
 

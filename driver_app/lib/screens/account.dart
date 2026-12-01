@@ -147,28 +147,50 @@ class _AccountScreenState extends State<AccountScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Panel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(tr('Vehicle'), style: TextStyle(color: kMute, fontSize: 12)),
-                  Text(tr(_p.vehicleNumber ?? '-'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1)),
-                  if (car.isNotEmpty) Text(tr(car)),
-                  const SizedBox(height: 4),
-                  Text(tr('To change your vehicle, contact support.'), style: TextStyle(color: kMute, fontSize: 13)),
-                ],
+            if (_p.isCallDriver)
+              // v2.1 Call Driver: no vehicle; jobs for automatic cars only if they can drive one
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                      child: Text(tr("Call Driver: you drive the customer's own car."), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ),
+                    SwitchListTile(
+                      value: _p.drivesAutomatic,
+                      onChanged: (v) => _update({'drives_automatic': v}),
+                      title: Text(tr('I can drive automatic (gearless) cars'), style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(tr('Jobs for automatic cars go only to drivers who can drive them.')),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Panel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(tr('Vehicle'), style: TextStyle(color: kMute, fontSize: 12)),
+                    Text(tr(_p.vehicleNumber ?? '-'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                    if (car.isNotEmpty) Text(tr(car)),
+                    const SizedBox(height: 4),
+                    Text(tr('To change your vehicle, contact support.'), style: TextStyle(color: kMute, fontSize: 13)),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Panel(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: SwitchListTile(
-                value: _p.acceptsParcel,
-                onChanged: (v) => _update({'accepts_parcel': v}),
-                title: Text(tr('Parcel deliveries'), style: TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(tr('Get parcel jobs as well as rides, when parcels are offered for your vehicle.')),
+              const SizedBox(height: 16),
+              Panel(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: SwitchListTile(
+                  value: _p.acceptsParcel,
+                  onChanged: (v) => _update({'accepts_parcel': v}),
+                  title: Text(tr('Parcel deliveries'), style: TextStyle(fontWeight: FontWeight.w700)),
+                  subtitle: Text(tr('Get parcel jobs as well as rides, when parcels are offered for your vehicle.')),
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
             Panel(
               padding: EdgeInsets.zero,
@@ -185,7 +207,7 @@ class _AccountScreenState extends State<AccountScreen> {
             const SizedBox(height: 8),
             TextButton(onPressed: _delete, child: Text(tr('Delete my account'), style: TextStyle(color: kRed))),
             const SizedBox(height: 16),
-            Center(child: Text(tr('VYBE Cabs Driver v2.0.0 · VYBE Technologies'), style: TextStyle(color: kMute, fontSize: 12))),
+            Center(child: Text(tr('VYBE Cabs Driver v2.1.0 · VYBE Technologies'), style: TextStyle(color: kMute, fontSize: 12))),
           ],
         ),
       ),
