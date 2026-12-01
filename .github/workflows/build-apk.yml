@@ -1,0 +1,102 @@
+name: Build APKs
+
+# Builds the VYBE Cabs rider and driver apps.
+# Works with vybe-cabs-apps-github.zip uploaded as it is, or with the files unpacked in the repo.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.app }} app
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: rider,  folder: rider_app,  project: vybe_cabs_rider,  file: VYBE-Cabs-Rider }
+          - { app: driver, folder: driver_app, project: vybe_cabs_driver, file: VYBE-Cabs-Driver }
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the app code
+        run: |
+          zip=$(ls -t vybe-cabs-apps*.zip 2>/dev/null | head -n 1 || true)
+          if [ -n "$zip" ]; then
+            echo "Unpacking $zip"
+            unzip -q -o "$zip" -d "$RUNNER_TEMP/src"
+            src=$(dirname "$(find "$RUNNER_TEMP/src" -path '*/ci/prepare_android.py' | head -n 1)")/..
+          else
+            src=.
+          fi
+          src=$(cd "$src" && pwd)
+          test -f "$src/${{ matrix.folder }}/pubspec.yaml" || { echo "::error::No ${{ matrix.folder }}/pubspec.yaml found"; exit 1; }
+          url=$(head -n 1 "$src/ci/api_url.txt" | tr -d '[:space:]')
+          url="${url%/}"
+          case "$url" in */api/v1) ;; *) url="$url/api/v1" ;; esac
+          echo "SRC=$src" >> "$GITHUB_ENV"
+          echo "API_URL=$url" >> "$GITHUB_ENV"
+          echo "Apps will connect to: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create the Android project
+        run: |
+          cd "$SRC/${{ matrix.folder }}"
+          flutter --version
+          flutter create --org com.vybetechno --project-name ${{ matrix.project }} --platforms android .
+          python3 ../ci/prepare_android.py ${{ matrix.app }}
+
+      - name: Build the APK
+        run: |
+          cd "$SRC/${{ matrix.folder }}"
+          flutter pub get
+          flutter build apk --release --dart-define=API_BASE_URL=$API_URL
+          version=$(grep -m1 '^version:' pubspec.yaml | sed 's/version:[[:space:]]*//; s/+.*//')
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/app/outputs/flutter-apk/app-release.apk "$GITHUB_WORKSPACE/out/${{ matrix.file }}-v${version}.apk"
+          ls -la "$GITHUB_WORKSPACE/out"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.app }}-apk
+          path: out/*.apk
+          retention-days: 30
+
+  release:
+    name: Publish the APKs
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Create a release with both APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release create "apk-${{ github.run_number }}" out/*.apk \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "APKs – build ${{ github.run_number }}" \
+            --notes "VYBE Cabs rider and driver apps. On the phone: download the APK, open it and allow installing from this source. Signed with a test key: fine for testing, but the Play Store needs your own upload key."
